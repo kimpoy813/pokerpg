@@ -3,6 +3,10 @@ import { DruidClass } from '../../data/classes/druid'
 
 export class Druid extends Phaser.Physics.Arcade.Sprite {
   private mana: number = DruidClass.attributes.maxResources;
+  private lastAttackTime: number = 0;
+  private consecutiveAttacks: number = 0;
+  private cooldowns: Map<string, number> = new Map();
+  private statusEffects: Map<string, number> = new Map();
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'player_druid')
@@ -47,54 +51,160 @@ export class Druid extends Phaser.Physics.Arcade.Sprite {
     if (this.mana < DruidClass.attributes.maxResources) {
       this.mana += 0.05 * (delta / 16)
     }
+
+    // Update Cooldowns
+    this.cooldowns.forEach((expiry, abilityId) => {
+      if (time > expiry) {
+        this.cooldowns.delete(abilityId)
+      }
+    })
+
+    // Update Status Effects
+    this.statusEffects.forEach((expiry, effect) => {
+      if (time > expiry) {
+        this.statusEffects.delete(effect)
+      }
+    })
+
+    // Combo Decay
+    if (time - this.lastAttackTime > 2000) {
+      this.consecutiveAttacks = 0
+    }
   }
 
-  // Ability: Vine Lash
+  private canUseAbility(abilityId: string, cost: number): boolean {
+    const expiry = this.cooldowns.get(abilityId)
+    if (expiry && expiry > Date.now()) return false
+    if (this.mana < cost) return false
+    return true
+  }
+
+  private setCooldown(abilityId: string, ms: number) {
+    this.cooldowns.set(abilityId, Date.now() + ms)
+  }
+
+  // Ability: Vine Lash (Attack Key J)
   vineLash() {
-    if (this.mana >= DruidClass.abilities[0].resourceCost) {
-      this.mana -= DruidClass.abilities[0].resourceCost
-      // Immobilize logic
-      this.anims.play('druid_attack', true)
-    }
+    const ability = DruidClass.abilities[0]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.mana -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    const angle = this.rotation || 0
+    // Directional Vine Projectile/Lash
+    const vine = this.scene.physics.add.sprite(this.x, this.y, 'bone_blade') // Placeholder
+    vine.setVelocity(Math.cos(angle) * 700, Math.sin(angle) * 700)
+    
+    this.scene.time.addEvent({
+      delay: 1500,
+      callback: () => vine.destroy(),
+      callbackScope: this
+    })
+    
+    this.anims.play('druid_attack', true)
+    
+    this.lastAttackTime = Date.now()
+    this.consecutiveAttacks++
   }
 
-  // Ability: Overgrow
+  // Ability: Overgrow (Skill 1)
   overgrow() {
-    if (this.mana >= DruidClass.abilities[1].resourceCost) {
-      this.mana -= DruidClass.abilities[1].resourceCost
-      // Summon roots
-    }
+    const ability = DruidClass.abilities[1]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.mana -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Directional Root Summon
+    const angle = this.rotation || 0
+    // Spawn roots in direction
+    
+    this.anims.play('druid_attack', true)
   }
 
-  // Ability: Healing Bloom
+  // Ability: Healing Bloom (Skill 2)
   healingBloom() {
-    if (this.mana >= DruidClass.abilities[2].resourceCost) {
-      this.mana -= DruidClass.abilities[2].resourceCost
-      // Restore health
-    }
+    const ability = DruidClass.abilities[2]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.mana -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Area heal logic
+    this.scene.time.addEvent({
+      delay: 2000,
+      callback: () => { /* restore health */ },
+      callbackScope: this
+    })
+    
+    this.anims.play('druid_attack', true)
   }
 
-  // Ability: Toxic Concoction
+  // Ability: Toxic Concoction (Skill 3)
   toxicConcoction() {
-    if (this.mana >= DruidClass.abilities[3].resourceCost) {
-      this.mana -= DruidClass.abilities[3].resourceCost
-      // Throw potion
-    }
+    const ability = DruidClass.abilities[3]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.mana -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Directional Potion Throw (Poison effect)
+    const angle = this.rotation || 0
+    const potion = this.scene.physics.add.sprite(this.x, this.y, 'bone_blade') // Placeholder
+    potion.setVelocity(Math.cos(angle) * 600, Math.sin(angle) * 600)
+    
+    this.scene.time.addEvent({
+      delay: 1500,
+      callback: () => potion.destroy(),
+      callbackScope: this
+    })
+    
+    this.anims.play('druid_attack', true)
   }
 
-  // Ability: Nature's Sanctuary
+  // Ability: Nature's Sanctuary (Skill 4)
   naturesSanctuary() {
-    if (this.mana >= DruidClass.abilities[4].resourceCost) {
-      this.mana -= DruidClass.abilities[4].resourceCost
-      // Healing field
-    }
+    const ability = DruidClass.abilities[4]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.mana -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Area healing field logic for 5s
+    this.scene.time.addEvent({
+      delay: 5000,
+      callback: () => { /* remove field */ },
+      callbackScope: this
+    })
+    
+    this.anims.play('druid_attack', true)
   }
 
-  // Ability: Wrath of the Ancient Grove
+  // Ability: Wrath of the Ancient Grove (Ultimate R)
   wrathOfTheAncientGrove() {
-    if (this.mana >= DruidClass.abilities[5].resourceCost) {
-      this.mana -= DruidClass.abilities[5].resourceCost
-      // Nature attack
+    const ability = DruidClass.abilities[5]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.mana -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Nature attack in 8 directions
+    for (let i = 0; i < 8; i++) {
+      const angle = (i * Math.PI) / 4
+      // Spawn vines/roots
     }
+    
+    this.anims.play('druid_attack', true)
+  }
+
+  // Druid dodge logic (already in GameScene)
+  
+  // Status Effect Application
+  applyStatusEffect(effect: string, durationMs: number) {
+    const currentExpiry = this.statusEffects.get(effect) || 0
+    this.statusEffects.set(effect, Math.max(currentExpiry, Date.now() + durationMs))
+    
+    // Handle effect logic (e.g., Poisoned increases Mana regen)
   }
 }
