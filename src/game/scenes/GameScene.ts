@@ -2,10 +2,11 @@ import Phaser from 'phaser'
 import { Knight } from '../characters/Knight'
 import { Paladin } from '../characters/Paladin'
 import { Flameblade } from '../characters/Flameblade'
-// Future imports: Berserker, Ranger, Monk, Warlock, Druid, Rogue, Pyromancer
+import { Berserker } from '../characters/Berserker'
+// Future imports: Ranger, Monk, Warlock, Druid, Rogue, Pyromancer
 
 export class GameScene extends Phaser.Scene {
-  private player!: Knight | Paladin | Flameblade // Will expand as more classes added
+  private player!: Knight | Paladin | Flameblade | Berserker // Will expand as more classes added
   private classId!: string
   private controls!: {
     up: Phaser.Input.Keyboard.Key
@@ -46,6 +47,8 @@ export class GameScene extends Phaser.Scene {
     this.load.image('player_paladin', 'https://via.placeholder.com/64x64/f1c40f/ffffff?text=Paladin')
     // Assets for Flameblade (Charmander-inspired)
     this.load.image('player_flameblade', 'https://via.placeholder.com/64x64/e67e22/ffffff?text=Flame')
+    // Assets for Berserker (Totodile-inspired)
+    this.load.image('player_berserker', 'https://via.placeholder.com/64x64/e74c3c/ffffff?text=Berserk')
     // Placeholder village background
     this.load.image('village', 'https://via.placeholder.com/800x600/27ae60/ffffff?text=Willowbrook+Village')
     // Placeholder bone blade projectile
@@ -67,7 +70,10 @@ export class GameScene extends Phaser.Scene {
       case 'flameblade':
         this.player = new Flameblade(this, 400, 300)
         break
-      // Add other classes here: Berserker, Ranger, Monk, Warlock, Druid, Rogue, Pyromancer
+      case 'berserker':
+        this.player = new Berserker(this, 400, 300)
+        break
+      // Add other classes here: Ranger, Monk, Warlock, Druid, Rogue, Pyromancer
       default:
         this.player = new Knight(this, 400, 300) // Fallback
     }
@@ -92,9 +98,12 @@ export class GameScene extends Phaser.Scene {
     const healthBarBg = this.add.rectangle(50, 30, 220, 24, 0x000000).setOrigin(0, 0.5)
     const healthBarFill = this.add.rectangle(60, 30, 200, 20, 0xe74c3c).setOrigin(0, 0.5)
     
-    // Resource Bar (Stamina/Faith/Ember)
+    // Resource Bar (Stamina/Faith/Ember/Rage)
     const resourceBarBg = this.add.rectangle(50, 60, 220, 14, 0x000000).setOrigin(0, 0.5)
-    const resourceColor = this.classId === 'paladin' ? 0xf1c40f : (this.classId === 'flameblade' ? 0xe67e22 : 0x3498db)
+    let resourceColor = 0x3498db // Knight default
+    if (this.classId === 'paladin') resourceColor = 0xf1c40f
+    else if (this.classId === 'flameblade') resourceColor = 0xe67e22
+    else if (this.classId === 'berserker') resourceColor = 0xe74c3c
     const resourceBarFill = this.add.rectangle(60, 60, 200, 10, resourceColor).setOrigin(0, 0.5)
     
     const nameText = this.add.text(50, 10, `Class: ${this.classId.toUpperCase()}`, { fontSize: '16px', fontWeight: 'bold' }).setOrigin(0, 0.5)
@@ -114,6 +123,8 @@ export class GameScene extends Phaser.Scene {
         (this.player as Paladin).shieldBash()
       } else if (this.classId === 'flameblade') {
         (this.player as Flameblade).flameSlash()
+      } else if (this.classId === 'berserker') {
+        (this.player as Berserker).ragingBite()
       }
     })
 
@@ -124,6 +135,8 @@ export class GameScene extends Phaser.Scene {
         (this.player as Paladin).divineProtection()
       } else if (this.classId === 'flameblade') {
         (this.player as Flameblade).flameBuff()
+      } else if (this.classId === 'berserker') {
+        (this.player as Berserker).spinToWin()
       }
     })
 
