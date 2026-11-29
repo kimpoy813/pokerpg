@@ -5,10 +5,11 @@ import { Flameblade } from '../characters/Flameblade'
 import { Berserker } from '../characters/Berserker'
 import { Ranger } from '../characters/Ranger'
 import { Monk } from '../characters/Monk'
-// Future imports: Warlock, Druid, Rogue, Pyromancer
+import { Warlock } from '../characters/Warlock'
+// Future imports: Druid, Rogue, Pyromancer
 
 export class GameScene extends Phaser.Scene {
-  private player!: Knight | Paladin | Flameblade | Berserker | Ranger | Monk // Will expand as more classes added
+  private player!: Knight | Paladin | Flameblade | Berserker | Ranger | Monk | Warlock // Will expand as more classes added
   private classId!: string
   private controls!: {
     up: Phaser.Input.Keyboard.Key
@@ -55,6 +56,8 @@ export class GameScene extends Phaser.Scene {
     this.load.image('player_ranger', 'https://via.placeholder.com/64x64/2ecc71/ffffff?text=Ranger')
     // Assets for Monk (Riolu-inspired)
     this.load.image('player_monk', 'https://via.placeholder.com/64x64/3498db/ffffff?text=Monk')
+    // Assets for Warlock (Gengar-inspired)
+    this.load.image('player_warlock', 'https://via.placeholder.com/64x64/9b59b6/ffffff?text=Warlock')
     // Placeholder village background
     this.load.image('village', 'https://via.placeholder.com/800x600/27ae60/ffffff?text=Willowbrook+Village')
     // Placeholder bone blade projectile
@@ -85,7 +88,10 @@ export class GameScene extends Phaser.Scene {
       case 'monk':
         this.player = new Monk(this, 400, 300)
         break
-      // Add other classes here: Warlock, Druid, Rogue, Pyromancer
+      case 'warlock':
+        this.player = new Warlock(this, 400, 300)
+        break
+      // Add other classes here: Druid, Rogue, Pyromancer
       default:
         this.player = new Knight(this, 400, 300) // Fallback
     }
@@ -110,7 +116,7 @@ export class GameScene extends Phaser.Scene {
     const healthBarBg = this.add.rectangle(50, 30, 220, 24, 0x000000).setOrigin(0, 0.5)
     const healthBarFill = this.add.rectangle(60, 30, 200, 20, 0xe74c3c).setOrigin(0, 0.5)
     
-    // Resource Bar (Stamina/Faith/Ember/Rage/Focus/Chi)
+    // Resource Bar (Stamina/Faith/Ember/Rage/Focus/Chi/Soul Energy)
     const resourceBarBg = this.add.rectangle(50, 60, 220, 14, 0x000000).setOrigin(0, 0.5)
     let resourceColor = 0x3498db // Knight default
     if (this.classId === 'paladin') resourceColor = 0xf1c40f
@@ -118,6 +124,7 @@ export class GameScene extends Phaser.Scene {
     else if (this.classId === 'berserker') resourceColor = 0xe74c3c
     else if (this.classId === 'ranger') resourceColor = 0x2ecc71
     else if (this.classId === 'monk') resourceColor = 0x9b59b6 // Purple/Cyan aura
+    else if (this.classId === 'warlock') resourceColor = 0x8e44ad // Dark purple
     const resourceBarFill = this.add.rectangle(60, 60, 200, 10, resourceColor).setOrigin(0, 0.5)
     
     const nameText = this.add.text(50, 10, `Class: ${this.classId.toUpperCase()}`, { fontSize: '16px', fontWeight: 'bold' }).setOrigin(0, 0.5)
@@ -143,6 +150,8 @@ export class GameScene extends Phaser.Scene {
         (this.player as Ranger).leafArrow()
       } else if (this.classId === 'monk') {
         (this.player as Monk).forcePalm()
+      } else if (this.classId === 'warlock') {
+        (this.player as Warlock).shadowBolt()
       }
     })
 
@@ -159,6 +168,8 @@ export class GameScene extends Phaser.Scene {
         (this.player as Ranger).piercingShot()
       } else if (this.classId === 'monk') {
         (this.player as Monk).auraSphere()
+      } else if (this.classId === 'warlock') {
+        (this.player as Warlock).soulSummon()
       }
     })
 
