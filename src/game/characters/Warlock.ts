@@ -3,6 +3,10 @@ import { WarlockClass } from '../../data/classes/warlock'
 
 export class Warlock extends Phaser.Physics.Arcade.Sprite {
   private soulEnergy: number = WarlockClass.attributes.maxResources;
+  private lastAttackTime: number = 0;
+  private consecutiveAttacks: number = 0;
+  private cooldowns: Map<string, number> = new Map();
+  private statusEffects: Map<string, number> = new Map();
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'player_warlock')
@@ -47,54 +51,157 @@ export class Warlock extends Phaser.Physics.Arcade.Sprite {
     if (this.soulEnergy < WarlockClass.attributes.maxResources) {
       this.soulEnergy += 0.04 * (delta / 16)
     }
+
+    // Update Cooldowns
+    this.cooldowns.forEach((expiry, abilityId) => {
+      if (time > expiry) {
+        this.cooldowns.delete(abilityId)
+      }
+    })
+
+    // Update Status Effects
+    this.statusEffects.forEach((expiry, effect) => {
+      if (time > expiry) {
+        this.statusEffects.delete(effect)
+      }
+    })
+
+    // Combo Decay
+    if (time - this.lastAttackTime > 2000) {
+      this.consecutiveAttacks = 0
+    }
   }
 
-  // Ability: Shadow Bolt
+  private canUseAbility(abilityId: string, cost: number): boolean {
+    const expiry = this.cooldowns.get(abilityId)
+    if (expiry && expiry > Date.now()) return false
+    if (this.soulEnergy < cost) return false
+    return true
+  }
+
+  private setCooldown(abilityId: string, ms: number) {
+    this.cooldowns.set(abilityId, Date.now() + ms)
+  }
+
+  // Ability: Shadow Bolt (Attack Key J)
   shadowBolt() {
-    if (this.soulEnergy >= WarlockClass.abilities[0].resourceCost) {
-      this.soulEnergy -= WarlockClass.abilities[0].resourceCost
-      // Dark projectile logic
-      this.anims.play('warlock_attack', true)
-    }
+    const ability = WarlockClass.abilities[0]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.soulEnergy -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    const angle = this.rotation || 0
+    // Directional Dark Projectile
+    const bolt = this.scene.physics.add.sprite(this.x, this.y, 'bone_blade') // Placeholder
+    bolt.setVelocity(Math.cos(angle) * 800, Math.sin(angle) * 800)
+    
+    this.scene.time.addEvent({
+      delay: 2000,
+      callback: () => bolt.destroy(),
+      callbackScope: this
+    })
+    
+    this.anims.play('warlock_attack', true)
+    
+    this.lastAttackTime = Date.now()
+    this.consecutiveAttacks++
   }
 
-  // Ability: Soul Summon
+  // Ability: Soul Summon (Skill 1)
   soulSummon() {
-    if (this.soulEnergy >= WarlockClass.abilities[1].resourceCost) {
-      this.soulEnergy -= WarlockClass.abilities[1].resourceCost
-      // Summon spirits
-    }
+    const ability = WarlockClass.abilities[1]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.soulEnergy -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Summon spirits in direction
+    const angle = this.rotation || 0
+    // Spawn spirits
+    
+    this.anims.play('warlock_attack', true)
   }
 
-  // Ability: Shadow Sneak
+  // Ability: Shadow Sneak (Skill 2)
   shadowSneak() {
-    if (this.soulEnergy >= WarlockClass.abilities[2].resourceCost) {
-      this.soulEnergy -= WarlockClass.abilities[2].resourceCost
-      // Reposition logic
-    }
+    const ability = WarlockClass.abilities[2]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.soulEnergy -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Directional Reposition (Teleport-like)
+    const angle = this.rotation || 0
+    const sneakDist = 120
+    this.x += Math.cos(angle) * sneakDist
+    this.y += Math.sin(angle) * sneakDist
+    
+    // Invulnerability frames
+    
+    this.anims.play('warlock_attack', true)
   }
 
-  // Ability: Curse of Weakness
+  // Ability: Curse of Weakness (Skill 3)
   curseOfWeakness() {
-    if (this.soulEnergy >= WarlockClass.abilities[3].resourceCost) {
-      this.soulEnergy -= WarlockClass.abilities[3].resourceCost
-      // Reduce enemy stats
-    }
+    const ability = WarlockClass.abilities[3]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.soulEnergy -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Area debuff logic
+    this.scene.time.addEvent({
+      delay: 5000,
+      callback: () => { /* remove debuff */ },
+      callbackScope: this
+    })
+    
+    this.anims.play('warlock_attack', true)
   }
 
-  // Ability: Soul Drain
+  // Ability: Soul Drain (Skill 4)
   soulDrain() {
-    if (this.soulEnergy >= WarlockClass.abilities[4].resourceCost) {
-      this.soulEnergy -= WarlockClass.abilities[4].resourceCost
-      // Damage and restore resource
-    }
+    const ability = WarlockClass.abilities[4]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.soulEnergy -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Directional Drain
+    const angle = this.rotation || 0
+    // Hit detection + Resource restore
+    
+    this.anims.play('warlock_attack', true)
+    
+    this.lastAttackTime = Date.now()
+    this.consecutiveAttacks++
   }
 
-  // Ability: Abyssal Dominion
+  // Ability: Abyssal Dominion (Ultimate R)
   abyssalDominion() {
-    if (this.soulEnergy >= WarlockClass.abilities[5].resourceCost) {
-      this.soulEnergy -= WarlockClass.abilities[5].resourceCost
-      // Area destruction
+    const ability = WarlockClass.abilities[5]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.soulEnergy -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Area destruction in 8 directions
+    for (let i = 0; i < 8; i++) {
+      const angle = (i * Math.PI) / 4
+      // Spawn dark pillars/explosions
     }
+    
+    this.anims.play('warlock_attack', true)
+  }
+
+  // Warlock dodge logic (already in GameScene)
+  
+  // Status Effect Application
+  applyStatusEffect(effect: string, durationMs: number) {
+    const currentExpiry = this.statusEffects.get(effect) || 0
+    this.statusEffects.set(effect, Math.max(currentExpiry, Date.now() + durationMs))
+    
+    // Handle effect logic (e.g., Burning increases Soul Energy regen)
   }
 }
