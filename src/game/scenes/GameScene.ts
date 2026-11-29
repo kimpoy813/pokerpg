@@ -27,6 +27,7 @@ export class GameScene extends Phaser.Scene {
     skill6: Phaser.Input.Keyboard.Key
     ultimate: Phaser.Input.Keyboard.Key
     dodge: Phaser.Input.Keyboard.Key
+    block: Phaser.Input.Keyboard.Key
     interact: Phaser.Input.Keyboard.Key
     inventory: Phaser.Input.Keyboard.Key
     characterInfo: Phaser.Input.Keyboard.Key
@@ -36,6 +37,7 @@ export class GameScene extends Phaser.Scene {
     pause: Phaser.Input.Keyboard.Key
   }
   private speed = 200
+  private enemies: Phaser.Physics.Arcade.Group
 
   constructor() {
     super('GameScene')
@@ -70,11 +72,16 @@ export class GameScene extends Phaser.Scene {
     this.load.image('village', 'https://via.placeholder.com/800x600/27ae60/ffffff?text=Willowbrook+Village')
     // Placeholder bone blade projectile
     this.load.image('bone_blade', 'https://via.placeholder.com/16x16/ffffff/000000?text=B')
+    // Placeholder enemy
+    this.load.image('enemy_goblin', 'https://via.placeholder.com/32x32/c0392b/ffffff?text=E')
   }
 
   create() {
     // Map background
     this.add.image(400, 300, 'village')
+
+    // Enemies Group
+    this.enemies = this.physics.add.group()
 
     // Dynamic Class Initialization
     switch (this.classId) {
@@ -116,7 +123,7 @@ export class GameScene extends Phaser.Scene {
     const key = this.input.keyboard.addKeys({
       up: 'W', down: 'S', left: 'A', right: 'D',
       attack: 'J', skill1: '1', skill2: '2', skill3: '3', skill4: '4', skill5: '5', skill6: '6',
-      ultimate: 'R', dodge: 'Space', interact: 'E', inventory: 'I',
+      ultimate: 'R', dodge: 'Space', block: 'K', interact: 'E', inventory: 'I',
       characterInfo: 'C', skillTree: 'K', worldMap: 'M', questJournal: 'L', pause: 'Esc'
     })
     this.controls = key
@@ -125,6 +132,9 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.startFollow(this.player)
     this.cameras.main.setBounds(0, 0, 800, 600)
 
+    // Physics Collisions
+    this.physics.add.overlap(this.player, this.enemies, this.handleEnemyCollision, undefined, this)
+
     // HUD
     const hud = this.add.container(0, 0).setScrollFactor(0)
     
@@ -132,7 +142,7 @@ export class GameScene extends Phaser.Scene {
     const healthBarBg = this.add.rectangle(50, 30, 220, 24, 0x000000).setOrigin(0, 0.5)
     const healthBarFill = this.add.rectangle(60, 30, 200, 20, 0xe74c3c).setOrigin(0, 0.5)
     
-    // Resource Bar (Stamina/Faith/Ember/Rage/Focus/Chi/Soul Energy/Mana/Energy/Flame)
+    // Resource Bar
     const resourceBarBg = this.add.rectangle(50, 60, 220, 14, 0x000000).setOrigin(0, 0.5)
     let resourceColor = 0x3498db // Knight default
     if (this.classId === 'paladin') resourceColor = 0xf1c40f
@@ -151,7 +161,7 @@ export class GameScene extends Phaser.Scene {
     hud.add([healthBarBg, healthBarFill, resourceBarBg, resourceBarFill, nameText])
 
     // Instructions
-    const instructions = this.add.text(400, 550, 'WASD: Move | J: Attack | 1-6: Skills | Space: Dodge | R: Ultimate | Esc: Pause', {
+    const instructions = this.add.text(400, 550, 'WASD: Move | J: Attack | 1-6: Skills | Space: Dodge | K: Block | R: Ultimate | Esc: Pause', {
       fontSize: '14px', color: '#ffffff', backgroundColor: '#00000088', padding: { x: 10, y: 5 }
     }).setOrigin(0.5).setScrollFactor(0)
 
@@ -204,25 +214,131 @@ export class GameScene extends Phaser.Scene {
       }
     })
 
+    // Ultimate Key R
+    this.input.keyboard.on('keydown-R', () => {
+      if (this.classId === 'knight') {
+        (this.player as Knight).finalReckoning()
+      } else if (this.classId === 'paladin') {
+        (this.player as Paladin).holyJudgment()
+      } else if (this.classId === 'flameblade') {
+        (this.player as Flameblade).infernoDance()
+      } else if (this.classId === 'berserker') {
+        (this.player as Berserker).berserkRage()
+      } else if (this.classId === 'ranger') {
+        (this.player as Ranger).stormOfArrows()
+      } else if (this.classId === 'monk') {
+        (this.player as Monk).heavenlyStrike()
+      } else if (this.classId === 'warlock') {
+        (this.player as Warlock).darkRitual()
+      } else if (this.classId === 'druid') {
+        (this.player as Druid).natureWrath()
+      } else if (this.classId === 'rogue') {
+        (this.player as Rogue).venomousExecution()
+      } else if (this.classId === 'pyromancer') {
+        (this.player as Pyromancer).infernoBlast()
+      }
+    })
+
+    // Dodge Key Space
+    this.input.keyboard.on('keydown-SPACE', () => {
+      // Simple dodge roll logic
+      const currentPos = { x: this.player.x, y: this.player.y }
+      const angle = this.player.rotation || 0
+      const dodgeDist = 100
+      this.player.x += Math.cos(angle) * dodgeDist
+      this.player.y += Math.sin(angle) * dodgeDist
+      // Add invulnerability frames (e.g., 200ms)
+    })
+
+    // Block Key K
+    this.input.keyboard.on('keydown-K', () => {
+      if (this.classId === 'knight') {
+        (this.player as Knight).block()
+      } else if (this.classId === 'paladin') {
+        (this.player as Paladin).block()
+      }
+      // Other classes might have different block/parry logic
+    })
+
+    this.input.keyboard.on('keyup-K', () => {
+      if (this.classId === 'knight') {
+        (this.player as Knight).unblock()
+      } else if (this.classId === 'paladin') {
+        (this.player as Paladin).unblock()
+      }
+    })
+
     // Start combat simulation placeholder
-    this.time.addEvent({ delay: 1000, callback: () => this.spawnEnemy(), callbackScope: this, loop: true })
+    this.time.addEvent({ delay: 2000, callback: () => this.spawnEnemy(), callbackScope: this, loop: true })
   }
 
   update() {
     const { up, down, left, right } = this.controls
     this.player.setVelocity(0, 0)
 
-    if (up.isDown) this.player.setVelocityY(-this.speed)
-    else if (down.isDown) this.player.setVelocityY(this.speed)
+    // Directional Movement (WASD)
+    let angle = 0
+    if (up.isDown) {
+      this.player.setVelocityY(-this.speed)
+      angle = -Math.PI / 2
+    }
+    if (down.isDown) {
+      this.player.setVelocityY(this.speed)
+      angle = Math.PI / 2
+    }
+    if (left.isDown) {
+      this.player.setVelocityX(-this.speed)
+      angle = Math.PI
+    }
+    if (right.isDown) {
+      this.player.setVelocityX(this.speed)
+      angle = 0
+    }
     
-    if (left.isDown) this.player.setVelocityX(-this.speed)
-    else if (right.isDown) this.player.setVelocityX(this.speed)
+    // Diagonal movement
+    if ((up.isDown || down.isDown) && (left.isDown || right.isDown)) {
+      const diagSpeed = this.speed * 0.707
+      this.player.setVelocityX(left.isDown ? -diagSpeed : (right.isDown ? diagSpeed : 0))
+      this.player.setVelocityY(up.isDown ? -diagSpeed : (down.isDown ? diagSpeed : 0))
+      
+      if (up.isDown && right.isDown) angle = -Math.PI / 4
+      else if (up.isDown && left.isDown) angle = -(3 * Math.PI) / 4
+      else if (down.isDown && right.isDown) angle = Math.PI / 4
+      else if (down.isDown && left.isDown) angle = (3 * Math.PI) / 4
+    }
+
+    // Set rotation for directional attacks/projectiles
+    if (this.player.body.velocity.x !== 0 || this.player.body.velocity.y !== 0) {
+      this.player.setRotation(angle)
+    }
 
     // Character specific update
     this.player.update(this.time.now, this.time.delta)
   }
 
   private spawnEnemy() {
-    // Logic for spawning enemies based on region/level
+    const enemy = this.enemies.create(Phaser.Math.Between(100, 700), Phaser.Math.Between(100, 500), 'enemy_goblin')
+    enemy.setCollideWorldBounds(true)
+    // Simple AI: Move towards player
+    this.physics.add.existing(enemy)
+  }
+
+  private handleEnemyCollision(player: any, enemy: Phaser.Physics.Arcade.Sprite) {
+    // Check if player is blocking
+    let isBlocking = false
+    if (this.classId === 'knight') {
+      isBlocking = (player as Knight).isBlocking
+    } else if (this.classId === 'paladin') {
+      isBlocking = (player as Paladin).isBlocking
+    }
+
+    if (isBlocking) {
+      // Parry/Counter logic
+      enemy.destroy() // Simple kill for demo
+      // Trigger Retaliation if available
+    } else {
+      // Player takes damage
+      // Apply status effects (e.g., Poisoned, Burning)
+    }
   }
 }
