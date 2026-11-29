@@ -3,6 +3,10 @@ import { MonkClass } from '../../data/classes/monk'
 
 export class Monk extends Phaser.Physics.Arcade.Sprite {
   private chi: number = MonkClass.attributes.maxResources;
+  private lastAttackTime: number = 0;
+  private consecutiveAttacks: number = 0;
+  private cooldowns: Map<string, number> = new Map();
+  private statusEffects: Map<string, number> = new Map();
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'player_monk')
@@ -47,54 +51,162 @@ export class Monk extends Phaser.Physics.Arcade.Sprite {
     if (this.chi < MonkClass.attributes.maxResources) {
       this.chi += 0.06 * (delta / 16)
     }
+
+    // Update Cooldowns
+    this.cooldowns.forEach((expiry, abilityId) => {
+      if (time > expiry) {
+        this.cooldowns.delete(abilityId)
+      }
+    })
+
+    // Update Status Effects
+    this.statusEffects.forEach((expiry, effect) => {
+      if (time > expiry) {
+        this.statusEffects.delete(effect)
+      }
+    })
+
+    // Combo Decay
+    if (time - this.lastAttackTime > 2000) {
+      this.consecutiveAttacks = 0
+    }
   }
 
-  // Ability: Force Palm
+  private canUseAbility(abilityId: string, cost: number): boolean {
+    const expiry = this.cooldowns.get(abilityId)
+    if (expiry && expiry > Date.now()) return false
+    if (this.chi < cost) return false
+    return true
+  }
+
+  private setCooldown(abilityId: string, ms: number) {
+    this.cooldowns.set(abilityId, Date.now() + ms)
+  }
+
+  // Ability: Force Palm (Attack Key J)
   forcePalm() {
-    if (this.chi >= MonkClass.abilities[0].resourceCost) {
-      this.chi -= MonkClass.abilities[0].resourceCost
-      // Palm strike logic
-      this.anims.play('monk_attack', true)
+    const ability = MonkClass.abilities[0]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.chi -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    const angle = this.rotation || 0
+    // Directional Palm Strike + Knockback
+    // Hit detection
+    
+    this.anims.play('monk_attack', true)
+    
+    this.lastAttackTime = Date.now()
+    this.consecutiveAttacks++
+    
+    // Chi regeneration bonus on combo
+    if (this.consecutiveAttacks >= 3) {
+      this.chi = Math.min(MonkClass.attributes.maxResources, this.chi + 5)
     }
   }
 
-  // Ability: Aura Sphere
+  // Ability: Aura Sphere (Skill 1)
   auraSphere() {
-    if (this.chi >= MonkClass.abilities[1].resourceCost) {
-      this.chi -= MonkClass.abilities[1].resourceCost
-      // Projectile logic
-    }
+    const ability = MonkClass.abilities[1]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.chi -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    const angle = this.rotation || 0
+    // Directional Projectile
+    const sphere = this.scene.physics.add.sprite(this.x, this.y, 'bone_blade') // Placeholder
+    sphere.setVelocity(Math.cos(angle) * 900, Math.sin(angle) * 900)
+    
+    this.scene.time.addEvent({
+      delay: 2000,
+      callback: () => sphere.destroy(),
+      callbackScope: this
+    })
+    
+    this.anims.play('monk_attack', true)
   }
 
-  // Ability: Rapid Fists
+  // Ability: Rapid Fists (Skill 2)
   rapidFists() {
-    if (this.chi >= MonkClass.abilities[2].resourceCost) {
-      this.chi -= MonkClass.abilities[2].resourceCost
-      // Sequence logic
-    }
+    const ability = MonkClass.abilities[2]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.chi -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Directional sequence logic
+    const angle = this.rotation || 0
+    // Multi-hit detection
+    
+    this.anims.play('monk_attack', true)
+    
+    this.lastAttackTime = Date.now()
+    this.consecutiveAttacks += 3 // Rapid hits
   }
 
-  // Ability: Tranquility
+  // Ability: Tranquility (Skill 3)
   tranquility() {
-    if (this.chi >= MonkClass.abilities[3].resourceCost) {
-      this.chi -= MonkClass.abilities[3].resourceCost
-      // Restore Chi and Health
-    }
+    const ability = MonkClass.abilities[3]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.chi -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Restore Chi and Health in area
+    this.scene.time.addEvent({
+      delay: 3000,
+      callback: () => { /* restore */ },
+      callbackScope: this
+    })
+    
+    this.anims.play('monk_attack', true)
   }
 
-  // Ability: Spirit Step
+  // Ability: Spirit Step (Skill 4)
   spiritStep() {
-    if (this.chi >= MonkClass.abilities[4].resourceCost) {
-      this.chi -= MonkClass.abilities[4].resourceCost
-      // Evade/Reposition
-    }
+    const ability = MonkClass.abilities[4]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.chi -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Directional Evade/Reposition
+    const angle = this.rotation || 0
+    const stepDist = 150
+    this.x += Math.cos(angle) * stepDist
+    this.y += Math.sin(angle) * stepDist
+    
+    // Invulnerability frames
+    
+    this.anims.play('monk_attack', true)
   }
 
-  // Ability: Celestial Impact
+  // Ability: Celestial Impact (Ultimate R)
   celestialImpact() {
-    if (this.chi >= MonkClass.abilities[5].resourceCost) {
-      this.chi -= MonkClass.abilities[5].resourceCost
-      // Aura strike
+    const ability = MonkClass.abilities[5]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.chi -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Aura strike logic in 8 directions
+    for (let i = 0; i < 8; i++) {
+      const angle = (i * Math.PI) / 4
+      // Spawn hitboxes
     }
+    
+    this.anims.play('monk_attack', true)
+  }
+
+  // Monk dodge/parry logic (already in GameScene)
+  
+  // Status Effect Application
+  applyStatusEffect(effect: string, durationMs: number) {
+    const currentExpiry = this.statusEffects.get(effect) || 0
+    this.statusEffects.set(effect, Math.max(currentExpiry, Date.now() + durationMs))
+    
+    // Handle effect logic (e.g., Burning increases Chi regen)
   }
 }
