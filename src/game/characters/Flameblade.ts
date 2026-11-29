@@ -4,6 +4,10 @@ import { FlamebladeClass } from '../../data/classes/flameblade'
 export class Flameblade extends Phaser.Physics.Arcade.Sprite {
   private ember: number = FlamebladeClass.attributes.maxResources;
   private isBurning: boolean = false;
+  private lastAttackTime: number = 0;
+  private consecutiveAttacks: number = 0;
+  private cooldowns: Map<string, number> = new Map();
+  private statusEffects: Map<string, number> = new Map();
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'player_flameblade')
@@ -48,54 +52,165 @@ export class Flameblade extends Phaser.Physics.Arcade.Sprite {
     if (this.ember < FlamebladeClass.attributes.maxResources) {
       this.ember += 0.03 * (delta / 16)
     }
+
+    // Update Cooldowns
+    this.cooldowns.forEach((expiry, abilityId) => {
+      if (time > expiry) {
+        this.cooldowns.delete(abilityId)
+      }
+    })
+
+    // Update Status Effects
+    this.statusEffects.forEach((expiry, effect) => {
+      if (time > expiry) {
+        this.statusEffects.delete(effect)
+      }
+    })
+
+    // Combo Decay
+    if (time - this.lastAttackTime > 2000) {
+      this.consecutiveAttacks = 0
+    }
   }
 
-  // Ability: Flame Slash
+  private canUseAbility(abilityId: string, cost: number): boolean {
+    const expiry = this.cooldowns.get(abilityId)
+    if (expiry && expiry > Date.now()) return false
+    if (this.ember < cost) return false
+    return true
+  }
+
+  private setCooldown(abilityId: string, ms: number) {
+    this.cooldowns.set(abilityId, Date.now() + ms)
+  }
+
+  // Ability: Flame Slash (Attack Key J)
   flameSlash() {
-    if (this.ember >= FlamebladeClass.abilities[0].resourceCost) {
-      this.ember -= FlamebladeClass.abilities[0].resourceCost
-      // Implement fire-infused attack
-      this.anims.play('flameblade_attack', true)
+    const ability = FlamebladeClass.abilities[0]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.ember -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    const angle = this.rotation || 0
+    // Directional Fire Slash
+    // Hit detection logic + Burn status effect
+    
+    this.anims.play('flameblade_attack', true)
+    
+    this.lastAttackTime = Date.now()
+    this.consecutiveAttacks++
+    
+    // Ember regeneration bonus on combo
+    if (this.consecutiveAttacks >= 3) {
+      this.ember = Math.min(FlamebladeClass.attributes.maxResources, this.ember + 5)
     }
   }
 
-  // Ability: Flame Buff
+  // Ability: Flame Buff (Skill 1)
   flameBuff() {
-    if (this.ember >= FlamebladeClass.abilities[1].resourceCost) {
-      this.ember -= FlamebladeClass.abilities[1].resourceCost
-      // Ignite weapon
-    }
+    const ability = FlamebladeClass.abilities[1]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.ember -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Ignite weapon: Directional attacks apply Burning for 5s
+    this.scene.time.addEvent({
+      delay: 5000,
+      callback: () => { this.isBurning = false },
+      callbackScope: this
+    })
+    this.isBurning = true
+    
+    this.anims.play('flameblade_attack', true)
   }
 
-  // Ability: Blazing Rush
+  // Ability: Blazing Rush (Skill 2)
   blazingRush() {
-    if (this.ember >= FlamebladeClass.abilities[2].resourceCost) {
-      this.ember -= FlamebladeClass.abilities[2].resourceCost
-      // Dash logic
-    }
+    const ability = FlamebladeClass.abilities[2]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.ember -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Directional Dash
+    const angle = this.rotation || 0
+    const speed = 800
+    this.body.velocity.x = Math.cos(angle) * speed
+    this.body.velocity.y = Math.sin(angle) * speed
+    
+    this.scene.time.addEvent({
+      delay: 200,
+      callback: () => { this.body.velocity.set(0, 0) },
+      callbackScope: this
+    })
+    
+    this.anims.play('flameblade_attack', true)
   }
 
-  // Ability: Rising Inferno
+  // Ability: Rising Inferno (Skill 3)
   risingInferno() {
-    if (this.ember >= FlamebladeClass.abilities[3].resourceCost) {
-      this.ember -= FlamebladeClass.abilities[3].resourceCost
-      // Launch enemies
-    }
+    const ability = FlamebladeClass.abilities[3]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.ember -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Launch enemies in direction
+    // Projectile-like logic
+    
+    this.anims.play('flameblade_attack', true)
   }
 
-  // Ability: Dragon's Fury
+  // Ability: Dragon's Fury (Skill 4)
   dragonsFury() {
-    if (this.ember >= FlamebladeClass.abilities[4].resourceCost) {
-      this.ember -= FlamebladeClass.abilities[4].resourceCost
-      // Speed/Damage boost
-    }
+    const ability = FlamebladeClass.abilities[4]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.ember -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Speed/Damage boost for 5s
+    this.scene.time.addEvent({
+      delay: 5000,
+      callback: () => { /* restore stats */ },
+      callbackScope: this
+    })
+    
+    this.anims.play('flameblade_attack', true)
   }
 
-  // Ability: Crimson Cataclysm
+  // Ability: Crimson Cataclysm (Ultimate R)
   crimsonCataclysm() {
-    if (this.ember >= FlamebladeClass.abilities[5].resourceCost) {
-      this.ember -= FlamebladeClass.abilities[5].resourceCost
-      // Explosion
+    const ability = FlamebladeClass.abilities[5]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.ember -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Explosion logic in 8 directions
+    for (let i = 0; i < 8; i++) {
+      const angle = (i * Math.PI) / 4
+      // Spawn fire explosion at distance
+    }
+    
+    this.anims.play('flameblade_attack', true)
+  }
+
+  // Flameblade does not block traditionally, but can parry with Flame Buff
+  parry() {
+    // Logic for parry on successful block timing
+  }
+
+  // Status Effect Application
+  applyStatusEffect(effect: string, durationMs: number) {
+    const currentExpiry = this.statusEffects.get(effect) || 0
+    this.statusEffects.set(effect, Math.max(currentExpiry, Date.now() + durationMs))
+    
+    // Handle effect logic (e.g., Burning increases Ember regen)
+    if (effect === 'Burning') {
+       this.isBurning = true
     }
   }
 }
