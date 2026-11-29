@@ -1,6 +1,9 @@
 import Phaser from 'phaser'
 import { GameScene } from './game/scenes/GameScene'
 import { ClassSelectionScene } from './game/scenes/ClassSelectionScene'
+import { VillageScene } from './game/scenes/VillageScene'
+import { ForestScene } from './game/scenes/ForestScene'
+import { DungeonScene } from './game/scenes/DungeonScene'
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -15,7 +18,7 @@ const config: Phaser.Types.Core.GameConfig = {
       gravity: { y: 0 }
     }
   },
-  scene: [ClassSelectionScene, GameScene]
+  scene: [ClassSelectionScene, GameScene, VillageScene, ForestScene, DungeonScene]
 }
 
 const game = new Phaser.Game(config)
