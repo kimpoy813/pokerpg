@@ -4,6 +4,10 @@ import { BerserkerClass } from '../../data/classes/berserker'
 export class Berserker extends Phaser.Physics.Arcade.Sprite {
   private rage: number = BerserkerClass.attributes.maxResources;
   private isSpinning: boolean = false;
+  private lastAttackTime: number = 0;
+  private consecutiveAttacks: number = 0;
+  private cooldowns: Map<string, number> = new Map();
+  private statusEffects: Map<string, number> = new Map();
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'player_berserker')
@@ -48,60 +52,160 @@ export class Berserker extends Phaser.Physics.Arcade.Sprite {
     if (this.rage < BerserkerClass.attributes.maxResources) {
       this.rage += 0.04 * (delta / 16)
     }
+
+    // Update Cooldowns
+    this.cooldowns.forEach((expiry, abilityId) => {
+      if (time > expiry) {
+        this.cooldowns.delete(abilityId)
+      }
+    })
+
+    // Update Status Effects
+    this.statusEffects.forEach((expiry, effect) => {
+      if (time > expiry) {
+        this.statusEffects.delete(effect)
+      }
+    })
+
+    // Combo Decay
+    if (time - this.lastAttackTime > 2000) {
+      this.consecutiveAttacks = 0
+    }
   }
 
-  // Ability: Spin to Win
+  private canUseAbility(abilityId: string, cost: number): boolean {
+    const expiry = this.cooldowns.get(abilityId)
+    if (expiry && expiry > Date.now()) return false
+    if (this.rage < cost) return false
+    return true
+  }
+
+  private setCooldown(abilityId: string, ms: number) {
+    this.cooldowns.set(abilityId, Date.now() + ms)
+  }
+
+  // Ability: Spin to Win (Skill 1)
   spinToWin() {
-    if (this.rage >= BerserkerClass.abilities[0].resourceCost) {
-      this.rage -= BerserkerClass.abilities[0].resourceCost
-      this.isSpinning = true
-      // Implement spinning logic
-      this.anims.play('berserker_attack', true)
-      this.scene.time.addEvent({
-        delay: 1000,
-        callback: () => { this.isSpinning = false },
-        callbackScope: this
-      })
-    }
+    const ability = BerserkerClass.abilities[0]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.rage -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    this.isSpinning = true
+    // Directional Spin: Follow movement direction
+    const angle = this.rotation || 0
+    // Hit detection in 360 degrees or direction
+    
+    this.anims.play('berserker_attack', true)
+    
+    this.scene.time.addEvent({
+      delay: 1000,
+      callback: () => { this.isSpinning = false },
+      callbackScope: this
+    })
+    
+    this.lastAttackTime = Date.now()
+    this.consecutiveAttacks++
   }
 
-  // Ability: Raging Bite
+  // Ability: Raging Bite (Attack Key J)
   ragingBite() {
-    if (this.rage >= BerserkerClass.abilities[1].resourceCost) {
-      this.rage -= BerserkerClass.abilities[1].resourceCost
-      // Close-range attack + heal
-    }
+    const ability = BerserkerClass.abilities[1]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.rage -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    const angle = this.rotation || 0
+    // Directional Bite
+    // Heal logic on hit
+    
+    this.anims.play('berserker_attack', true)
+    
+    this.lastAttackTime = Date.now()
+    this.consecutiveAttacks++
   }
 
-  // Ability: Tidal Cleave
+  // Ability: Tidal Cleave (Skill 2)
   tidalCleave() {
-    if (this.rage >= BerserkerClass.abilities[2].resourceCost) {
-      this.rage -= BerserkerClass.abilities[2].resourceCost
-      // Water-infused strike
-    }
+    const ability = BerserkerClass.abilities[2]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.rage -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Projectile/Wave logic in direction
+    const angle = this.rotation || 0
+    // Spawn wave
+    
+    this.anims.play('berserker_attack', true)
   }
 
-  // Ability: Savage Leap
+  // Ability: Savage Leap (Skill 3)
   savageLeap() {
-    if (this.rage >= BerserkerClass.abilities[3].resourceCost) {
-      this.rage -= BerserkerClass.abilities[3].resourceCost
-      // Jump and slam
-    }
+    const ability = BerserkerClass.abilities[3]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.rage -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Directional Jump & Slam
+    const angle = this.rotation || 0
+    const leapDist = 300
+    this.x += Math.cos(angle) * leapDist
+    this.y += Math.sin(angle) * leapDist
+    
+    // Impact logic
+    
+    this.anims.play('berserker_attack', true)
   }
 
-  // Ability: Uncontrollable Rage
+  // Ability: Uncontrollable Rage (Skill 4)
   uncontrollableRage() {
-    if (this.rage >= BerserkerClass.abilities[4].resourceCost) {
-      this.rage -= BerserkerClass.abilities[4].resourceCost
-      // Speed/Damage boost, Defense reduction
-    }
+    const ability = BerserkerClass.abilities[4]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.rage -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Buff logic for 5s
+    this.scene.time.addEvent({
+      delay: 5000,
+      callback: () => { /* restore stats */ },
+      callbackScope: this
+    })
+    
+    this.anims.play('berserker_attack', true)
   }
 
-  // Ability: Primal Destruction
+  // Ability: Primal Destruction (Ultimate R)
   primalDestruction() {
-    if (this.rage >= BerserkerClass.abilities[5].resourceCost) {
-      this.rage -= BerserkerClass.abilities[5].resourceCost
-      // Devastating series
+    const ability = BerserkerClass.abilities[5]
+    if (!this.canUseAbility(ability.id, ability.resourceCost)) return
+
+    this.rage -= ability.resourceCost
+    this.setCooldown(ability.id, ability.cooldown * 1000)
+    
+    // Devastating series in 8 directions
+    for (let i = 0; i < 8; i++) {
+      const angle = (i * Math.PI) / 4
+      // Spawn hitboxes
     }
+    
+    this.anims.play('berserker_attack', true)
+  }
+
+  // Berserker does not block, but can counter with Rage
+  counter() {
+    // Logic for counter on damage taken
+  }
+
+  // Status Effect Application
+  applyStatusEffect(effect: string, durationMs: number) {
+    const currentExpiry = this.statusEffects.get(effect) || 0
+    this.statusEffects.set(effect, Math.max(currentExpiry, Date.now() + durationMs))
+    
+    // Handle effect logic (e.g., Poisoned increases Rage regen but drains health)
   }
 }
