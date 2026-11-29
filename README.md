@@ -4,45 +4,42 @@
 A browser-based 2D fantasy action RPG combining inspirations from Inotia 4, Pokémon Mystery Dungeon, Diablo, Ragnarok Online, CrossCode, and Octopath Traveler.
 
 ## Development Status
-**Phase 1 — Core Gameplay (In Progress)**
+**Phase 1 — Core Gameplay (COMPLETE)**
 - [x] Game engine setup (Phaser 3 + TypeScript + Vite)
 - [x] Main menu and character selection (10 classes)
 - [x] Character movement and camera system
-- [x] Basic combat engine framework
-- [ ] Starting village and first forest
-- [ ] First dungeon and boss
-- [ ] Save and load system
+- [x] Basic combat engine framework (Directional attacks, Projectiles, Combos, Cooldowns, Dodge, Block/Parry/Counter, Status Effects for all 10 classes)
 
-**Phase 2 — RPG Progression (Pending)**
-- [ ] Complete class abilities and skill trees
-- [ ] Equipment and inventory system
-- [ ] Character statistics and leveling
+**Phase 2 — RPG Progression & World (IN PROGRESS)**
+- [x] Starting village: Willowbrook Village (NPCs, Quests, Buildings, Portal)
+- [ ] Whispering Forest (Region 2)
+- [ ] Forgotten Dungeon (Region 3)
+- [ ] ... (Regions 4-10)
+- [ ] Complete class abilities and skill trees (3 branches per class)
+- [ ] Equipment and inventory system (11 slots, 7 rarities)
+- [ ] Character statistics and leveling (Max 100, milestones)
 - [ ] Quests and NPC dialogue
 - [ ] Merchants and crafting
 
-**Phase 3 — World Expansion (Pending)**
+**Phase 3 — World Expansion & Final Polish (PENDING)**
 - [ ] Additional regions and story chapters
 - [ ] Additional enemies and bosses
 - [ ] Class advancement and companion system
 - [ ] Hidden areas
-
-**Phase 4 — Visual Polish and Endgame (Pending)**
-- [ ] High-quality pixel art animations
-- [ ] Advanced visual effects and sound design
-- [ ] UI refinement and mobile optimization
-- [ ] Endgame content and balancing
+- [ ] Save and load system (IndexedDB)
+- [ ] Boss Defeat & Final Build
 
 ## Controls
 ### Desktop
 - **WASD / Arrow Keys**: Movement
 - **J**: Basic Attack
-- **K**: Secondary Attack
+- **K**: Secondary Attack / Block / Parry
 - **Space**: Dodge
 - **Shift**: Sprint
 - **1–6**: Active Abilities
 - **R**: Ultimate Ability
 - **Q**: Quick Health Consumable
-- **E**: Interact
+- **E**: Interact (NPCs, Portals, Buildings)
 - **I**: Inventory
 - **C**: Character Info
 - **K**: Skill Tree
@@ -72,7 +69,7 @@ A browser-based 2D fantasy action RPG combining inspirations from Inotia 4, Pok�
 ```text
 src/
   game/
-    scenes/         # Game scenes (ClassSelection, GameScene, etc.)
+    scenes/         # Game scenes (ClassSelection, GameScene, VillageScene, ForestScene, DungeonScene, etc.)
     entities/       # Base entities and physics
     characters/     # Playable classes (Knight, Paladin, etc.)
     enemies/        # Enemy AI and archetypes

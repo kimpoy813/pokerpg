@@ -9,6 +9,8 @@ import { Warlock } from '../characters/Warlock'
 import { Druid } from '../characters/Druid'
 import { Rogue } from '../characters/Rogue'
 import { Pyromancer } from '../characters/Pyromancer'
+import { VillageScene } from './VillageScene'
+// Future imports: ForestScene, DungeonScene
 
 export class GameScene extends Phaser.Scene {
   private player!: Knight | Paladin | Flameblade | Berserker | Ranger | Monk | Warlock | Druid | Rogue | Pyromancer
@@ -74,6 +76,9 @@ export class GameScene extends Phaser.Scene {
     this.load.image('bone_blade', 'https://via.placeholder.com/16x16/ffffff/000000?text=B')
     // Placeholder enemy
     this.load.image('enemy_goblin', 'https://via.placeholder.com/32x32/c0392b/ffffff?text=E')
+    
+    // Transition Portal to Village
+    this.load.image('portal_village', 'https://via.placeholder.com/32x32/27ae60/ffffff?text=V')
   }
 
   create() {
@@ -161,7 +166,7 @@ export class GameScene extends Phaser.Scene {
     hud.add([healthBarBg, healthBarFill, resourceBarBg, resourceBarFill, nameText])
 
     // Instructions
-    const instructions = this.add.text(400, 550, 'WASD: Move | J: Attack | 1-6: Skills | Space: Dodge | K: Block | R: Ultimate | Esc: Pause', {
+    const instructions = this.add.text(400, 550, 'WASD: Move | J: Attack | 1-6: Skills | Space: Dodge | K: Block | R: Ultimate | E: Interact | Esc: Pause', {
       fontSize: '14px', color: '#ffffff', backgroundColor: '#00000088', padding: { x: 10, y: 5 }
     }).setOrigin(0.5).setScrollFactor(0)
 
@@ -268,8 +273,23 @@ export class GameScene extends Phaser.Scene {
       }
     })
 
+    // Interact Key E (Village Transition)
+    this.input.keyboard.on('keydown-E', () => {
+      // Check if near village portal (placeholder logic: transition if in specific area)
+      if (this.player.x > 750 && this.player.y > 550) {
+        this.scene.start('VillageScene', { classId: this.classId })
+      }
+    })
+
     // Start combat simulation placeholder
     this.time.addEvent({ delay: 2000, callback: () => this.spawnEnemy(), callbackScope: this, loop: true })
+
+    // Village Portal (Bottom Right)
+    const portal = this.add.image(780, 580, 'portal_village').setOrigin(0.5).setScale(0.5)
+    this.physics.add.existing(portal, true)
+    this.physics.add.overlap(this.player, portal, () => {
+      this.scene.start('VillageScene', { classId: this.classId })
+    }, undefined, this)
   }
 
   update() {
