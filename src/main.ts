@@ -4,6 +4,8 @@ import { ClassSelectionScene } from './game/scenes/ClassSelectionScene'
 import { VillageScene } from './game/scenes/VillageScene'
 import { ForestScene } from './game/scenes/ForestScene'
 import { DungeonScene } from './game/scenes/DungeonScene'
+import { saveLoadManager } from '../data/saveLoad'
+import { MobileControlManager, DefaultMobileControls } from '../data/mobileControls'
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -18,7 +20,16 @@ const config: Phaser.Types.Core.GameConfig = {
       gravity: { y: 0 }
     }
   },
-  scene: [ClassSelectionScene, GameScene, VillageScene, ForestScene, DungeonScene]
+  scene: [ClassSelectionScene, GameScene, VillageScene, ForestScene, DungeonScene],
+  // Initialize IndexedDB on game start
+  callbacks: {
+    preBoot: async () => {
+      await saveLoadManager.init();
+    }
+  }
 }
 
 const game = new Phaser.Game(config)
+
+// Export mobile controls for scenes to use
+export { MobileControlManager, DefaultMobileControls }
