@@ -1,9 +1,10 @@
 import Phaser from 'phaser'
 import { Knight } from '../characters/Knight'
-// Future imports: Paladin, Flameblade, etc.
+import { Paladin } from '../characters/Paladin'
+// Future imports: Flameblade, Berserker, Ranger, Monk, Warlock, Druid, Rogue, Pyromancer
 
 export class GameScene extends Phaser.Scene {
-  private player!: Knight // Will be dynamic based on class selection
+  private player!: Knight | Paladin // Will expand as more classes added
   private classId!: string
   private controls!: {
     up: Phaser.Input.Keyboard.Key
@@ -40,6 +41,8 @@ export class GameScene extends Phaser.Scene {
   preload() {
     // Assets for Knight (Cubone-inspired)
     this.load.image('player_knight', 'https://via.placeholder.com/64x64/bdc3c7/ffffff?text=Knight')
+    // Assets for Paladin (Squirtle-inspired)
+    this.load.image('player_paladin', 'https://via.placeholder.com/64x64/f1c40f/ffffff?text=Paladin')
     // Placeholder village background
     this.load.image('village', 'https://via.placeholder.com/800x600/27ae60/ffffff?text=Willowbrook+Village')
     // Placeholder bone blade projectile
@@ -55,7 +58,10 @@ export class GameScene extends Phaser.Scene {
       case 'knight':
         this.player = new Knight(this, 400, 300)
         break
-      // Add other classes here: Paladin, Flameblade, etc.
+      case 'paladin':
+        this.player = new Paladin(this, 400, 300)
+        break
+      // Add other classes here: Flameblade, Berserker, Ranger, Monk, Warlock, Druid, Rogue, Pyromancer
       default:
         this.player = new Knight(this, 400, 300) // Fallback
     }
@@ -80,9 +86,9 @@ export class GameScene extends Phaser.Scene {
     const healthBarBg = this.add.rectangle(50, 30, 220, 24, 0x000000).setOrigin(0, 0.5)
     const healthBarFill = this.add.rectangle(60, 30, 200, 20, 0xe74c3c).setOrigin(0, 0.5)
     
-    // Resource Bar (Stamina for Knight)
+    // Resource Bar (Stamina for Knight, Faith for Paladin)
     const resourceBarBg = this.add.rectangle(50, 60, 220, 14, 0x000000).setOrigin(0, 0.5)
-    const resourceBarFill = this.add.rectangle(60, 60, 200, 10, 0x3498db).setOrigin(0, 0.5)
+    const resourceBarFill = this.add.rectangle(60, 60, 200, 10, this.classId === 'paladin' ? 0xf1c40f : 0x3498db).setOrigin(0, 0.5)
     
     const nameText = this.add.text(50, 10, `Class: ${this.classId.toUpperCase()}`, { fontSize: '16px', fontWeight: 'bold' }).setOrigin(0, 0.5)
     
@@ -97,12 +103,16 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-J', () => {
       if (this.classId === 'knight') {
         (this.player as Knight).crescentSlash()
+      } else if (this.classId === 'paladin') {
+        (this.player as Paladin).shieldBash()
       }
     })
 
     this.input.keyboard.on('keydown-ONE', () => {
       if (this.classId === 'knight') {
         (this.player as Knight).boneSwordRush()
+      } else if (this.classId === 'paladin') {
+        (this.player as Paladin).divineProtection()
       }
     })
 
