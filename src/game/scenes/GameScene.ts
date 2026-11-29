@@ -1,0 +1,130 @@
+import Phaser from 'phaser'
+import { Knight } from '../characters/Knight'
+// Future imports: Paladin, Flameblade, etc.
+
+export class GameScene extends Phaser.Scene {
+  private player!: Knight // Will be dynamic based on class selection
+  private classId!: string
+  private controls!: {
+    up: Phaser.Input.Keyboard.Key
+    down: Phaser.Input.Keyboard.Key
+    left: Phaser.Input.Keyboard.Key
+    right: Phaser.Input.Keyboard.Key
+    attack: Phaser.Input.Keyboard.Key
+    skill1: Phaser.Input.Keyboard.Key
+    skill2: Phaser.Input.Keyboard.Key
+    skill3: Phaser.Input.Keyboard.Key
+    skill4: Phaser.Input.Keyboard.Key
+    skill5: Phaser.Input.Keyboard.Key
+    skill6: Phaser.Input.Keyboard.Key
+    ultimate: Phaser.Input.Keyboard.Key
+    dodge: Phaser.Input.Keyboard.Key
+    interact: Phaser.Input.Keyboard.Key
+    inventory: Phaser.Input.Keyboard.Key
+    characterInfo: Phaser.Input.Keyboard.Key
+    skillTree: Phaser.Input.Keyboard.Key
+    worldMap: Phaser.Input.Keyboard.Key
+    questJournal: Phaser.Input.Keyboard.Key
+    pause: Phaser.Input.Keyboard.Key
+  }
+  private speed = 200
+
+  constructor() {
+    super('GameScene')
+  }
+
+  init(data: { classId: string }) {
+    this.classId = data.classId
+  }
+
+  preload() {
+    // Assets for Knight (Cubone-inspired)
+    this.load.image('player_knight', 'https://via.placeholder.com/64x64/bdc3c7/ffffff?text=Knight')
+    // Placeholder village background
+    this.load.image('village', 'https://via.placeholder.com/800x600/27ae60/ffffff?text=Willowbrook+Village')
+    // Placeholder bone blade projectile
+    this.load.image('bone_blade', 'https://via.placeholder.com/16x16/ffffff/000000?text=B')
+  }
+
+  create() {
+    // Map background
+    this.add.image(400, 300, 'village')
+
+    // Dynamic Class Initialization
+    switch (this.classId) {
+      case 'knight':
+        this.player = new Knight(this, 400, 300)
+        break
+      // Add other classes here: Paladin, Flameblade, etc.
+      default:
+        this.player = new Knight(this, 400, 300) // Fallback
+    }
+
+    // Controls
+    const key = this.input.keyboard.addKeys({
+      up: 'W', down: 'S', left: 'A', right: 'D',
+      attack: 'J', skill1: '1', skill2: '2', skill3: '3', skill4: '4', skill5: '5', skill6: '6',
+      ultimate: 'R', dodge: 'Space', interact: 'E', inventory: 'I',
+      characterInfo: 'C', skillTree: 'K', worldMap: 'M', questJournal: 'L', pause: 'Esc'
+    })
+    this.controls = key
+
+    // Camera follow
+    this.cameras.main.startFollow(this.player)
+    this.cameras.main.setBounds(0, 0, 800, 600)
+
+    // HUD
+    const hud = this.add.container(0, 0).setScrollFactor(0)
+    
+    // Health Bar
+    const healthBarBg = this.add.rectangle(50, 30, 220, 24, 0x000000).setOrigin(0, 0.5)
+    const healthBarFill = this.add.rectangle(60, 30, 200, 20, 0xe74c3c).setOrigin(0, 0.5)
+    
+    // Resource Bar (Stamina for Knight)
+    const resourceBarBg = this.add.rectangle(50, 60, 220, 14, 0x000000).setOrigin(0, 0.5)
+    const resourceBarFill = this.add.rectangle(60, 60, 200, 10, 0x3498db).setOrigin(0, 0.5)
+    
+    const nameText = this.add.text(50, 10, `Class: ${this.classId.toUpperCase()}`, { fontSize: '16px', fontWeight: 'bold' }).setOrigin(0, 0.5)
+    
+    hud.add([healthBarBg, healthBarFill, resourceBarBg, resourceBarFill, nameText])
+
+    // Instructions
+    const instructions = this.add.text(400, 550, 'WASD: Move | J: Attack | 1-6: Skills | Space: Dodge | R: Ultimate | Esc: Pause', {
+      fontSize: '14px', color: '#ffffff', backgroundColor: '#00000088', padding: { x: 10, y: 5 }
+    }).setOrigin(0.5).setScrollFactor(0)
+
+    // Combat interaction logic
+    this.input.keyboard.on('keydown-J', () => {
+      if (this.classId === 'knight') {
+        (this.player as Knight).crescentSlash()
+      }
+    })
+
+    this.input.keyboard.on('keydown-ONE', () => {
+      if (this.classId === 'knight') {
+        (this.player as Knight).boneSwordRush()
+      }
+    })
+
+    // Start combat simulation placeholder
+    this.time.addEvent({ delay: 1000, callback: () => this.spawnEnemy(), callbackScope: this, loop: true })
+  }
+
+  update() {
+    const { up, down, left, right } = this.controls
+    this.player.setVelocity(0, 0)
+
+    if (up.isDown) this.player.setVelocityY(-this.speed)
+    else if (down.isDown) this.player.setVelocityY(this.speed)
+    
+    if (left.isDown) this.player.setVelocityX(-this.speed)
+    else if (right.isDown) this.player.setVelocityX(this.speed)
+
+    // Character specific update
+    this.player.update(this.time.now, this.time.delta)
+  }
+
+  private spawnEnemy() {
+    // Logic for spawning enemies based on region/level
+  }
+}
