@@ -3,7 +3,7 @@ import { PaladinClass } from '../../data/classes/paladin'
 
 export class Paladin extends Phaser.Physics.Arcade.Sprite {
   private faith: number = PaladinClass.attributes.maxResources;
-  private isBlocking: boolean = false;
+  isBlocking: boolean = false;
   private lastAttackTime: number = 0;
   private consecutiveAttacks: number = 0;
   private cooldowns: Map<string, number> = new Map();
@@ -48,7 +48,7 @@ export class Paladin extends Phaser.Physics.Arcade.Sprite {
   }
 
   update(time: number, delta: number) {
-    if (this.body.velocity.x !== 0 || this.body.velocity.y !== 0) {
+    if (this.body!.velocity.x !== 0 || this.body!.velocity.y !== 0) {
       this.anims.play('paladin_walk', true)
     } else {
       if (this.isBlocking) {

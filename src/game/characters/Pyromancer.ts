@@ -41,7 +41,7 @@ export class Pyromancer extends Phaser.Physics.Arcade.Sprite {
   }
 
   update(time: number, delta: number) {
-    if (this.body.velocity.x !== 0 || this.body.velocity.y !== 0) {
+    if (this.body!.velocity.x !== 0 || this.body!.velocity.y !== 0) {
       this.anims.play('pyromancer_walk', true)
     } else {
       this.anims.play('pyromancer_idle', true)

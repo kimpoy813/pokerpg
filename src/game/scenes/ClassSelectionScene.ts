@@ -1,16 +1,13 @@
 import Phaser from 'phaser'
+import { ensureTextures } from '../textures'
 
 export class ClassSelectionScene extends Phaser.Scene {
   constructor() {
     super('ClassSelectionScene')
   }
 
-  preload() {
-    // Load placeholder assets for now
-    this.load.image('background', 'https://via.placeholder.com/800x600/2c3e50/ffffff?text=Class+Selection')
-  }
-
   create() {
+    ensureTextures(this)
     const bg = this.add.image(400, 300, 'background')
     
     const title = this.add.text(400, 100, 'Pokémon: Legends of the Forgotten Realm', {

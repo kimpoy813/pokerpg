@@ -120,8 +120,9 @@ export class MobileControlManager {
 
   // Create mobile controls
   create() {
-    // Check if mobile device
-    if (Phaser.Device.OS.iOS || Phaser.Device.OS.Android || Phaser.Device.OS.WindowsPhone) {
+    // Check if mobile device (Phaser exposes OS info via game.device)
+    const os = this.scene.sys.game.device.os;
+    if (os.iOS || os.android || os.windowsPhone) {
       this.createJoystick();
       this.createButtons();
     }
@@ -192,7 +193,7 @@ export class MobileControlManager {
       const bg = this.scene.add.circle(0, 0, config.size, parseInt(config.color.substring(1, 7), 16)).setAlpha(0.8);
       
       // Button label
-      const label = this.scene.add.text(0, 0, config.label, { fontSize: '16px', fontWeight: 'bold', color: '#ffffff' }).setOrigin(0.5);
+      const label = this.scene.add.text(0, 0, config.label, { fontSize: '16px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(0.5);
       
       container.add([bg, label]);
       

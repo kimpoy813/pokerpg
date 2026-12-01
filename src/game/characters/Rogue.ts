@@ -41,7 +41,7 @@ export class Rogue extends Phaser.Physics.Arcade.Sprite {
   }
 
   update(time: number, delta: number) {
-    if (this.body.velocity.x !== 0 || this.body.velocity.y !== 0) {
+    if (this.body!.velocity.x !== 0 || this.body!.velocity.y !== 0) {
       this.anims.play('rogue_walk', true)
     } else {
       this.anims.play('rogue_idle', true)
@@ -172,12 +172,12 @@ export class Rogue extends Phaser.Physics.Arcade.Sprite {
     // Directional Rapid Dash
     const angle = this.rotation || 0
     const dashSpeed = 1000
-    this.body.velocity.x = Math.cos(angle) * dashSpeed
-    this.body.velocity.y = Math.sin(angle) * dashSpeed
+    this.body!.velocity.x = Math.cos(angle) * dashSpeed
+    this.body!.velocity.y = Math.sin(angle) * dashSpeed
     
     this.scene.time.addEvent({
       delay: 200,
-      callback: () => { this.body.velocity.set(0, 0) },
+      callback: () => { this.body!.velocity.set(0, 0) },
       callbackScope: this
     })
     

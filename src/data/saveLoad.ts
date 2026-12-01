@@ -61,7 +61,7 @@ export class SaveLoadManager {
       };
 
       request.onupgradeneeded = (event) => {
-        const db = event.target.result as IDBDatabase;
+        const db = (event.target as IDBOpenDBRequest).result as IDBDatabase;
         
         // Create saves object store
         if (!db.objectStoreNames.contains('saves')) {

@@ -10,7 +10,7 @@ export interface DungeonQuest {
     items?: string[];
   };
   requirements: {
-    level: 10;
+    level: number;
     classIds?: string[];
   };
   objectives: {
