@@ -3,7 +3,7 @@ import { KnightClass } from '../../data/classes/knight'
 
 export class Knight extends Phaser.Physics.Arcade.Sprite {
   private stamina: number = KnightClass.attributes.maxResources;
-  private isBlocking: boolean = false;
+  isBlocking: boolean = false;
   private lastAttackTime: number = 0;
   private consecutiveAttacks: number = 0;
   private cooldowns: Map<string, number> = new Map();
@@ -51,7 +51,7 @@ export class Knight extends Phaser.Physics.Arcade.Sprite {
 
   update(time: number, delta: number) {
     // Movement logic handled in GameScene, but character-specific logic here
-    if (this.body.velocity.x !== 0 || this.body.velocity.y !== 0) {
+    if (this.body!.velocity.x !== 0 || this.body!.velocity.y !== 0) {
       this.anims.play('knight_walk', true)
     } else {
       if (this.isBlocking) {
@@ -109,13 +109,13 @@ export class Knight extends Phaser.Physics.Arcade.Sprite {
     // Directional Charge Logic
     const angle = this.rotation || 0
     const speed = 600
-    this.body.velocity.x = Math.cos(angle) * speed
-    this.body.velocity.y = Math.sin(angle) * speed
+    this.body!.velocity.x = Math.cos(angle) * speed
+    this.body!.velocity.y = Math.sin(angle) * speed
     
     this.scene.time.addEvent({
       delay: 300,
       callback: () => {
-        this.body.velocity.set(0, 0)
+        this.body!.velocity.set(0, 0)
         // Knockback enemies in range
       },
       callbackScope: this

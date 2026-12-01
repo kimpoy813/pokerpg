@@ -23,6 +23,10 @@ export interface SkillNode {
     blockChance?: number;
     health?: number;
     mana?: number;
+    healing?: number;
+    attackSpeed?: number;
+    manaRegen?: number;
+    movementSpeed?: number;
   };
   effects?: {
     burning?: boolean;

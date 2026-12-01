@@ -7,13 +7,16 @@ export default defineConfig({
     port: 5173,
     host: '0.0.0.0',
     cors: true,
-    hmr: {
-      clientPort: 5173,
-      host: '5173-i4p0a5g3dpp84b32kelny.e2b.app'
-    },
+    allowedHosts: true,
     headers: {
       'Access-Control-Allow-Origin': '*'
     }
+  },
+  preview: {
+    port: 4173,
+    host: '0.0.0.0',
+    cors: true,
+    allowedHosts: true
   },
   build: {
     outDir: 'dist',

@@ -4,8 +4,8 @@ import { ClassSelectionScene } from './game/scenes/ClassSelectionScene'
 import { VillageScene } from './game/scenes/VillageScene'
 import { ForestScene } from './game/scenes/ForestScene'
 import { DungeonScene } from './game/scenes/DungeonScene'
-import { saveLoadManager } from '../data/saveLoad'
-import { MobileControlManager, DefaultMobileControls } from '../data/mobileControls'
+import { saveLoadManager } from './data/saveLoad'
+import { MobileControlManager, DefaultMobileControls } from './data/mobileControls'
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -17,7 +17,7 @@ const config: Phaser.Types.Core.GameConfig = {
     default: 'arcade',
     arcade: {
       debug: false,
-      gravity: { y: 0 }
+      gravity: { x: 0, y: 0 }
     }
   },
   scene: [ClassSelectionScene, GameScene, VillageScene, ForestScene, DungeonScene],
@@ -29,7 +29,7 @@ const config: Phaser.Types.Core.GameConfig = {
   }
 }
 
-const game = new Phaser.Game(config)
+new Phaser.Game(config)
 
 // Export mobile controls for scenes to use
 export { MobileControlManager, DefaultMobileControls }

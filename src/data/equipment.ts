@@ -238,7 +238,7 @@ export const EquipmentDatabase: EquipmentItem[] = [
 // Equipment Management System
 export class EquipmentManager {
   private inventory: EquipmentItem[] = [];
-  private equipped: Map<EquipmentSlot, EquipmentItem> = new Map();
+  private equipped: Map<EquipmentSlot, EquipmentItem | null> = new Map();
 
   constructor() {
     // Initialize empty slots
@@ -295,7 +295,7 @@ export class EquipmentManager {
     return this.inventory;
   }
 
-  getEquipped(): Map<EquipmentSlot, EquipmentItem> {
+  getEquipped(): Map<EquipmentSlot, EquipmentItem | null> {
     return this.equipped;
   }
 }

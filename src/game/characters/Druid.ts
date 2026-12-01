@@ -41,7 +41,7 @@ export class Druid extends Phaser.Physics.Arcade.Sprite {
   }
 
   update(time: number, delta: number) {
-    if (this.body.velocity.x !== 0 || this.body.velocity.y !== 0) {
+    if (this.body!.velocity.x !== 0 || this.body!.velocity.y !== 0) {
       this.anims.play('druid_walk', true)
     } else {
       this.anims.play('druid_idle', true)

@@ -9,7 +9,7 @@ import { Warlock } from '../characters/Warlock'
 import { Druid } from '../characters/Druid'
 import { Rogue } from '../characters/Rogue'
 import { Pyromancer } from '../characters/Pyromancer'
-import { VillageScene } from './VillageScene'
+import { ensureTextures } from '../textures'
 // Future imports: ForestScene, DungeonScene
 
 export class GameScene extends Phaser.Scene {
@@ -39,7 +39,7 @@ export class GameScene extends Phaser.Scene {
     pause: Phaser.Input.Keyboard.Key
   }
   private speed = 200
-  private enemies: Phaser.Physics.Arcade.Group
+  private enemies!: Phaser.Physics.Arcade.Group
 
   constructor() {
     super('GameScene')
@@ -49,39 +49,8 @@ export class GameScene extends Phaser.Scene {
     this.classId = data.classId
   }
 
-  preload() {
-    // Assets for Knight (Cubone-inspired)
-    this.load.image('player_knight', 'https://via.placeholder.com/64x64/bdc3c7/ffffff?text=Knight')
-    // Assets for Paladin (Squirtle-inspired)
-    this.load.image('player_paladin', 'https://via.placeholder.com/64x64/f1c40f/ffffff?text=Paladin')
-    // Assets for Flameblade (Charmander-inspired)
-    this.load.image('player_flameblade', 'https://via.placeholder.com/64x64/e67e22/ffffff?text=Flame')
-    // Assets for Berserker (Totodile-inspired)
-    this.load.image('player_berserker', 'https://via.placeholder.com/64x64/e74c3c/ffffff?text=Berserk')
-    // Assets for Ranger (Treecko-inspired)
-    this.load.image('player_ranger', 'https://via.placeholder.com/64x64/2ecc71/ffffff?text=Ranger')
-    // Assets for Monk (Riolu-inspired)
-    this.load.image('player_monk', 'https://via.placeholder.com/64x64/3498db/ffffff?text=Monk')
-    // Assets for Warlock (Gengar-inspired)
-    this.load.image('player_warlock', 'https://via.placeholder.com/64x64/9b59b6/ffffff?text=Warlock')
-    // Assets for Druid (Bulbasaur-inspired)
-    this.load.image('player_druid', 'https://via.placeholder.com/64x64/1abc9c/ffffff?text=Druid')
-    // Assets for Rogue (Croagunk-inspired)
-    this.load.image('player_rogue', 'https://via.placeholder.com/64x64/95a5a6/ffffff?text=Rogue')
-    // Assets for Pyromancer (Cyndaquil-inspired)
-    this.load.image('player_pyromancer', 'https://via.placeholder.com/64x64/e67e22/ffffff?text=Pyro')
-    // Placeholder village background
-    this.load.image('village', 'https://via.placeholder.com/800x600/27ae60/ffffff?text=Willowbrook+Village')
-    // Placeholder bone blade projectile
-    this.load.image('bone_blade', 'https://via.placeholder.com/16x16/ffffff/000000?text=B')
-    // Placeholder enemy
-    this.load.image('enemy_goblin', 'https://via.placeholder.com/32x32/c0392b/ffffff?text=E')
-    
-    // Transition Portal to Village
-    this.load.image('portal_village', 'https://via.placeholder.com/32x32/27ae60/ffffff?text=V')
-  }
-
   create() {
+    ensureTextures(this)
     // Map background
     this.add.image(400, 300, 'village')
 
@@ -125,13 +94,13 @@ export class GameScene extends Phaser.Scene {
     }
 
     // Controls
-    const key = this.input.keyboard.addKeys({
+    const key = this.input.keyboard!.addKeys({
       up: 'W', down: 'S', left: 'A', right: 'D',
       attack: 'J', skill1: '1', skill2: '2', skill3: '3', skill4: '4', skill5: '5', skill6: '6',
       ultimate: 'R', dodge: 'Space', block: 'K', interact: 'E', inventory: 'I',
       characterInfo: 'C', skillTree: 'K', worldMap: 'M', questJournal: 'L', pause: 'Esc'
     })
-    this.controls = key
+    this.controls = key as unknown as typeof this.controls
 
     // Camera follow
     this.cameras.main.startFollow(this.player)
@@ -161,7 +130,7 @@ export class GameScene extends Phaser.Scene {
     else if (this.classId === 'pyromancer') resourceColor = 0xe67e22 // Orange/Flame
     const resourceBarFill = this.add.rectangle(60, 60, 200, 10, resourceColor).setOrigin(0, 0.5)
     
-    const nameText = this.add.text(50, 10, `Class: ${this.classId.toUpperCase()}`, { fontSize: '16px', fontWeight: 'bold' }).setOrigin(0, 0.5)
+    const nameText = this.add.text(50, 10, `Class: ${this.classId.toUpperCase()}`, { fontSize: '16px', fontStyle: 'bold' }).setOrigin(0, 0.5)
     
     hud.add([healthBarBg, healthBarFill, resourceBarBg, resourceBarFill, nameText])
 
@@ -171,7 +140,7 @@ export class GameScene extends Phaser.Scene {
     }).setOrigin(0.5).setScrollFactor(0)
 
     // Combat interaction logic
-    this.input.keyboard.on('keydown-J', () => {
+    this.input.keyboard!.on('keydown-J', () => {
       if (this.classId === 'knight') {
         (this.player as Knight).crescentSlash()
       } else if (this.classId === 'paladin') {
@@ -195,7 +164,7 @@ export class GameScene extends Phaser.Scene {
       }
     })
 
-    this.input.keyboard.on('keydown-ONE', () => {
+    this.input.keyboard!.on('keydown-ONE', () => {
       if (this.classId === 'knight') {
         (this.player as Knight).boneSwordRush()
       } else if (this.classId === 'paladin') {
@@ -220,23 +189,23 @@ export class GameScene extends Phaser.Scene {
     })
 
     // Ultimate Key R
-    this.input.keyboard.on('keydown-R', () => {
+    this.input.keyboard!.on('keydown-R', () => {
       if (this.classId === 'knight') {
         (this.player as Knight).finalReckoning()
       } else if (this.classId === 'paladin') {
-        (this.player as Paladin).holyJudgment()
+        (this.player as Paladin).divineJudgment()
       } else if (this.classId === 'flameblade') {
-        (this.player as Flameblade).infernoDance()
+        (this.player as Flameblade).crimsonCataclysm()
       } else if (this.classId === 'berserker') {
-        (this.player as Berserker).berserkRage()
+        (this.player as Berserker).primalDestruction()
       } else if (this.classId === 'ranger') {
-        (this.player as Ranger).stormOfArrows()
+        (this.player as Ranger).naturesExecution()
       } else if (this.classId === 'monk') {
-        (this.player as Monk).heavenlyStrike()
+        (this.player as Monk).celestialImpact()
       } else if (this.classId === 'warlock') {
-        (this.player as Warlock).darkRitual()
+        (this.player as Warlock).abyssalDominion()
       } else if (this.classId === 'druid') {
-        (this.player as Druid).natureWrath()
+        (this.player as Druid).wrathOfTheAncientGrove()
       } else if (this.classId === 'rogue') {
         (this.player as Rogue).venomousExecution()
       } else if (this.classId === 'pyromancer') {
@@ -245,7 +214,7 @@ export class GameScene extends Phaser.Scene {
     })
 
     // Dodge Key Space
-    this.input.keyboard.on('keydown-SPACE', () => {
+    this.input.keyboard!.on('keydown-SPACE', () => {
       // Simple dodge roll logic
       const currentPos = { x: this.player.x, y: this.player.y }
       const angle = this.player.rotation || 0
@@ -256,7 +225,7 @@ export class GameScene extends Phaser.Scene {
     })
 
     // Block Key K
-    this.input.keyboard.on('keydown-K', () => {
+    this.input.keyboard!.on('keydown-K', () => {
       if (this.classId === 'knight') {
         (this.player as Knight).block()
       } else if (this.classId === 'paladin') {
@@ -265,7 +234,7 @@ export class GameScene extends Phaser.Scene {
       // Other classes might have different block/parry logic
     })
 
-    this.input.keyboard.on('keyup-K', () => {
+    this.input.keyboard!.on('keyup-K', () => {
       if (this.classId === 'knight') {
         (this.player as Knight).unblock()
       } else if (this.classId === 'paladin') {
@@ -274,7 +243,7 @@ export class GameScene extends Phaser.Scene {
     })
 
     // Interact Key E (Village Transition)
-    this.input.keyboard.on('keydown-E', () => {
+    this.input.keyboard!.on('keydown-E', () => {
       // Check if near village portal (placeholder logic: transition if in specific area)
       if (this.player.x > 750 && this.player.y > 550) {
         this.scene.start('VillageScene', { classId: this.classId })
@@ -292,7 +261,7 @@ export class GameScene extends Phaser.Scene {
     }, undefined, this)
   }
 
-  update() {
+  update(time: number, delta: number) {
     const { up, down, left, right } = this.controls
     this.player.setVelocity(0, 0)
 
@@ -328,22 +297,21 @@ export class GameScene extends Phaser.Scene {
     }
 
     // Set rotation for directional attacks/projectiles
-    if (this.player.body.velocity.x !== 0 || this.player.body.velocity.y !== 0) {
+    if (this.player.body!.velocity.x !== 0 || this.player.body!.velocity.y !== 0) {
       this.player.setRotation(angle)
     }
 
     // Character specific update
-    this.player.update(this.time.now, this.time.delta)
+    this.player.update(time, delta)
   }
 
   private spawnEnemy() {
-    const enemy = this.enemies.create(Phaser.Math.Between(100, 700), Phaser.Math.Between(100, 500), 'enemy_goblin')
+    const enemy = this.enemies.create(Phaser.Math.Between(100, 700), Phaser.Math.Between(100, 500), 'enemy_goblin') as Phaser.Physics.Arcade.Sprite
     enemy.setCollideWorldBounds(true)
-    // Simple AI: Move towards player
-    this.physics.add.existing(enemy)
+    // Simple AI: Move towards player (group already provides physics body)
   }
 
-  private handleEnemyCollision(player: any, enemy: Phaser.Physics.Arcade.Sprite) {
+  private handleEnemyCollision(player: any, enemy: any) {
     // Check if player is blocking
     let isBlocking = false
     if (this.classId === 'knight') {
